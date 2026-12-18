@@ -1,7 +1,9 @@
 // Glorious Life Academy assistant: answers questions from curated replies first, then by searching
-// the text of every page on the website, and hands anything it cannot answer to the office on WhatsApp.
+// the text of every page on the website (or with Claude, when ACADEMY_AI_ENDPOINT is set), and hands anything it
+// cannot answer to the office on WhatsApp.
 (()=>{
 const WA=typeof waDigits==='string'?waDigits:'';
+const AI=typeof ACADEMY_AI_ENDPOINT==='string'?ACADEMY_AI_ENDPOINT.trim():'';
 const wa=text=>'https://wa.me/'+WA+'?text='+encodeURIComponent(text);
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const link=(href,label)=>'<a href="'+href+'">'+label+'</a>';
@@ -98,7 +100,16 @@ for(const d of kb.docs){let s=0,hit=0;for(const t of qt){const idf=Math.log(1+kb
 if(!best||bs<1.6)return null;
 let snippet=best.text;if(snippet.length>320){const sentences=snippet.split(/(?<=[.!?;])\s+/);const ranked=sentences.map((x,i)=>({x,i,s:terms(x).filter(t=>qt.includes(t)).length})).sort((a,b)=>b.s-a.s||a.i-b.i).slice(0,2).sort((a,b)=>a.i-b.i);snippet=ranked.map(r=>r.x).join(' ');if(snippet.length>360)snippet=snippet.slice(0,357).replace(/\s+\S*$/,'')+'…';}
 return{text:'Here’s what our website says about this:<br><strong>'+esc(best.title)+'</strong><br>'+esc(snippet)+' '+link(best.url,'Read more on '+esc(best.page)+' →'),chips:[{label:'Ask the office on WhatsApp',wa:'Hello Glorious Life Academy, '+q}],fromSite:true};}
-async function respond(q){let res=answer(q)||{text:'Could you tell me a little more?'};if(res.fallback){try{const kb=await Promise.race([loadKB(),new Promise(r=>setTimeout(()=>r(null),4000))]);const hit=kb&&search(kb,q);if(hit)res=hit;}catch(e){}}return res;}
+// AI answers (optional): when ACADEMY_AI_ENDPOINT is set in script.js, questions the curated replies cannot answer
+// go to the Academy's Cloudflare Worker (see ai-worker/), which asks Claude using the text of this website.
+const plain=html=>{const d=document.createElement('div');d.innerHTML=html;d.querySelectorAll('time').forEach(t=>t.remove());return d.textContent.replace(/\s+/g,' ').trim();};
+const siteText=kb=>kb.context||(kb.context=kb.docs.map(d=>'['+d.page+' — '+d.title+'] ('+d.url+')\n'+d.text).join('\n\n').slice(0,40000));
+const mdToHtml=t=>esc(t).replace(/\[([^\]]{1,80})\]\(((?:index|about|academics|admissions|gallery|leadership|governance|commitment|sponsor)\.html(?:#[\w-]+)?)\)/g,(m,l,h)=>link(h,l)).replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/\n+/g,'<br>');
+async function askAI(q,kb){const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),45000);
+try{const msgs=history.slice(-12).filter(m=>m.from==='user'||m.from==='bot').map(m=>({role:m.from==='user'?'user':'assistant',content:plain(m.html)}));if(!msgs.length||msgs[msgs.length-1].role!=='user'||msgs[msgs.length-1].content!==q)msgs.push({role:'user',content:q});
+const r=await fetch(AI,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:msgs,context:kb?siteText(kb):''}),signal:ctrl.signal});if(!r.ok)return null;const data=await r.json();if(!data||typeof data.reply!=='string'||!data.reply.trim())return null;
+return{text:mdToHtml(data.reply.trim()),chips:[{label:'Ask the office on WhatsApp',wa:'Hello Glorious Life Academy, '+q}],fromAI:true};}catch(e){return null;}finally{clearTimeout(timer);}}
+async function respond(q){let res=answer(q)||{text:'Could you tell me a little more?'};if(res.fallback){try{const kb=await Promise.race([loadKB(),new Promise(r=>setTimeout(()=>r(null),4000))]);const ai=AI&&await askAI(q,kb);if(ai)return ai;const hit=kb&&search(kb,q);if(hit)res=hit;}catch(e){}}return res;}
 const SUGGEST=['What classes do you offer?','How do I enrol my child?','School fees','Who founded the school?','What are your values?'];
 const KEY='gla-bot-history';
 const save=list=>{try{sessionStorage.setItem(KEY,JSON.stringify(list.slice(-40)));}catch(e){}};
@@ -127,7 +138,7 @@ let busy=false;
 function botSay(res){busy=true;const t=document.createElement('div');t.className='bot-msg bot typing';t.innerHTML='<div class="bot-bubble"><span></span><span></span><span></span></div>';log.appendChild(t);log.scrollTop=log.scrollHeight;
 setTimeout(()=>{t.remove();add({from:'bot',html:res.text,chips:(res.chips||[]).filter(c=>typeof c==='string'||WA),time:time()});busy=false;},reduce?0:Math.min(1400,500+res.text.length*4));}
 const handoff=root.querySelector('.bot-handoff');
-async function ask(q){q=q.trim();if(!q||busy)return;busy=true;add({from:'user',html:esc(q),time:time()});setSuggestions([]);const res=await respond(q);if(res.fallback&&handoff)handoff.href=wa('Hello Glorious Life Academy, '+res.question);botSay(res);}
+async function ask(q){q=q.trim();if(!q||busy)return;busy=true;add({from:'user',html:esc(q),time:time()});setSuggestions([]);const wait=document.createElement('div');wait.className='bot-msg bot typing';wait.innerHTML='<div class="bot-bubble"><span></span><span></span><span></span></div>';log.appendChild(wait);log.scrollTop=log.scrollHeight;const res=await respond(q);wait.remove();if(res.fallback&&handoff)handoff.href=wa('Hello Glorious Life Academy, '+res.question);botSay(res);}
 function start(){log.innerHTML='';if(history.length){history.forEach(m=>render(m,false));setSuggestions([]);}else{botSay({text:'Hello and welcome to <strong>Glorious Life Academy</strong>! 👋 I’m the school assistant. Ask me about our classes from Nursery (ABC) to 9th Grade, admissions, our leadership or our values.'});setSuggestions(SUGGEST);}}
 let started=false;
 function open(){panel.hidden=false;root.classList.add('open');launcher.setAttribute('aria-expanded','true');launcher.setAttribute('aria-label','Close the assistant');loadKB();$('.bot-badge').hidden=true;try{sessionStorage.setItem('gla-bot-seen','1');}catch(e){}if(!started){started=true;start();}setTimeout(()=>input.focus({preventScroll:true}),reduce?0:280);}

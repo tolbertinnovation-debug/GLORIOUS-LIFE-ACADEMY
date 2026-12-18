@@ -28,10 +28,11 @@ Animations are CSS/vanilla JS only and switch off automatically for visitors who
 
 ## GLA Assistant (chatbot)
 
-`chatbot.js` adds the school assistant to every page. It runs entirely in the browser (no server or API key) and answers in three layers:
+`chatbot.js` adds the school assistant to every page. It runs in the browser and answers in three layers. AI answers are optional and need the small server in `ai-worker/`:
 
 1. **Curated answers** (`INTENTS` and `PEOPLE` in `chatbot.js`) for the most common questions: classes and grades, admissions, fees (no prices), each leader by name or role, values, mission, commitments, sponsor, uniform, P.E. and more.
 2. **Website search**: anything else is looked up in the text of every page on the site (fetched and indexed when the chat opens), and the best matching passage is shown with a link to its page. New content added to any page is picked up automatically.
+   With AI switched on (see `ai-worker/README.md`), the question goes first to Claude through a Cloudflare Worker that keeps the API key secret. Claude answers only from the website text and links to the right page. If the Worker cannot be reached, the assistant falls back to website search.
 3. **WhatsApp handoff**: if the website does not cover the question, the assistant says so and offers "Continue on WhatsApp" with the question pre-filled.
 
 To improve an answer, add or edit an entry in `INTENTS`: `keys` are the trigger words or phrases, and `reply` returns the text plus optional follow-up `chips`. Once the Academy confirms details such as its address or office hours, update the matching "ask the office" replies.

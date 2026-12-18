@@ -1,5 +1,8 @@
 // Academy WhatsApp number for enquiries, digits only with country code (e.g. '231771234567'). Leave empty to hide WhatsApp links.
 const ACADEMY_WHATSAPP='231886421636';
+// Web address of the GLA Assistant AI Worker (see ai-worker/README.md), e.g. 'https://gla-assistant.your-name.workers.dev'.
+// Leave empty to keep the assistant on its built-in answers only. Never put an API key here: this file is public.
+const ACADEMY_AI_ENDPOINT='';
 const button=document.querySelector('.menu-toggle');
 const nav=document.querySelector('#navigation');
 function closeMenu(returnFocus=false){if(!button||!nav)return;button.setAttribute('aria-expanded','false');nav.classList.remove('open');if(returnFocus)button.focus();}

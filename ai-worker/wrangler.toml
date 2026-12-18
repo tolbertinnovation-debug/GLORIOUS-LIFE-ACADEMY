@@ -1,0 +1,10 @@
+# Cloudflare Worker that lets the GLA Assistant on the website answer with Claude.
+# The Anthropic API key is NOT stored here. Add it once with:  npx wrangler secret put ANTHROPIC_API_KEY
+name = "gla-assistant"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+# Websites allowed to use this assistant, separated by commas (no trailing slash).
+ALLOWED_ORIGINS = "https://tolbertinnovation-debug.github.io,http://localhost:8000,http://127.0.0.1:8000"
