@@ -10,13 +10,13 @@ Responsive static website for Glorious Life Academy, a school serving learners f
 - `gallery.html` — Student Life photo gallery with category filters and a keyboard/swipe-friendly lightbox
 - `admissions.html` — admissions steps, classes offered, FAQ, and a WhatsApp enquiry form
 - `leadership.html` — searchable, filterable leadership directory (Board of Directors / Administration)
-- `404.html` — custom not-found page (served automatically by GitHub Pages)
+- `404.html` — custom not-found page (served automatically by Vercel)
 
 ## Running
 
-The site uses clean addresses without `.html` (for example `/about`, `/academics#junior`). GitHub Pages serves `about.html` at `/about` automatically, and anyone arriving through an old `.html` link sees the clean address. To preview locally, use a server that does the same, such as `npx serve .` (a plain `python3 -m http.server` will not find `/about`). Always link pages without `.html` and the home page as `./`.
+The site uses clean addresses without `.html` (for example `/about`, `/academics#junior`). The site is hosted on Vercel, where `cleanUrls` in `vercel.json` serves `about.html` at `/about` and redirects old `.html` links to the clean address. To preview locally, use a server that does the same, such as `npx serve .` (a plain `python3 -m http.server` will not find `/about`). Always link pages without `.html` and the home page as `./`.
 
-The site's domain is **www.gloriouslifeacademyliberia.org**, set in the `CNAME` file. There is no build step and no external runtime dependency. Enable GitHub Pages from the main branch root to publish.
+The site's domain is **www.gloriouslifeacademyliberia.org**, connected in the Vercel project's Domains settings. There is no build step and no external runtime dependency. Vercel publishes the site from the main branch.
 
 When `styles.css` or `script.js` change, bump the `?v=` query string in every page so browsers fetch the new version.
 
