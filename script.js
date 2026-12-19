@@ -1,8 +1,8 @@
 // Academy WhatsApp number for enquiries, digits only with country code (e.g. '231771234567'). Leave empty to hide WhatsApp links.
 const ACADEMY_WHATSAPP='231886421636';
-// Web address of the GLA Assistant AI Worker (see ai-worker/README.md), e.g. 'https://gla-assistant.your-name.workers.dev'.
-// Leave empty to keep the assistant on its built-in answers only. Never put an API key here: this file is public.
-const ACADEMY_AI_ENDPOINT='';
+// GLA Assistant AI answers come from the Vercel Function in api/chat.js (the API key is stored in Vercel, never here).
+// Set to '' to keep the assistant on its built-in answers only.
+const ACADEMY_AI_ENDPOINT='/api/chat';
 // Show clean addresses (/about instead of /about.html) when a visitor arrives through an old .html link.
 if(location.protocol.startsWith('http')&&/\.html$/.test(location.pathname)&&!/\/404\.html$/.test(location.pathname))history.replaceState(null,'',location.pathname.replace(/(index)?\.html$/,'')+location.search+location.hash);
 const button=document.querySelector('.menu-toggle');

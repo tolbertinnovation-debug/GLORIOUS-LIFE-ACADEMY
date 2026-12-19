@@ -102,7 +102,7 @@ if(!best||bs<1.6)return null;
 let snippet=best.text;if(snippet.length>320){const sentences=snippet.split(/(?<=[.!?;])\s+/);const ranked=sentences.map((x,i)=>({x,i,s:terms(x).filter(t=>qt.includes(t)).length})).sort((a,b)=>b.s-a.s||a.i-b.i).slice(0,2).sort((a,b)=>a.i-b.i);snippet=ranked.map(r=>r.x).join(' ');if(snippet.length>360)snippet=snippet.slice(0,357).replace(/\s+\S*$/,'')+'…';}
 return{text:'Here’s what our website says about this:<br><strong>'+esc(best.title)+'</strong><br>'+esc(snippet)+' '+link(best.url,'Read more on '+esc(best.page)+' →'),chips:[{label:'Ask the office on WhatsApp',wa:'Hello Glorious Life Academy, '+q}],fromSite:true};}
 // AI answers (optional): when ACADEMY_AI_ENDPOINT is set in script.js, questions the curated replies cannot answer
-// go to the Academy's Cloudflare Worker (see ai-worker/), which asks Claude using the text of this website.
+// go to the Vercel Function in api/chat.js, which asks Claude using the text of this website.
 const plain=html=>{const d=document.createElement('div');d.innerHTML=html;d.querySelectorAll('time').forEach(t=>t.remove());return d.textContent.replace(/\s+/g,' ').trim();};
 const siteText=kb=>kb.context||(kb.context=kb.docs.map(d=>'['+d.page+' — '+d.title+'] ('+d.url+')\n'+d.text).join('\n\n').slice(0,40000));
 const mdToHtml=t=>esc(t).replace(/\[([^\]]{1,80})\]\(((?:index|about|academics|admissions|gallery|leadership|governance|commitment|sponsor)(?:\.html)?(?:#[\w-]+)?)\)/g,(m,l,h)=>link(h.replace(/^index(\.html)?/,'./').replace(/\.html/,''),l)).replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/\n+/g,'<br>');
