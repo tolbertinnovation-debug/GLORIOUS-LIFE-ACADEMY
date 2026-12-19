@@ -5,7 +5,7 @@ Responsive static website for Glorious Life Academy, a school serving learners f
 ## Pages
 
 - `index.html` — home page with animated "ABC to 9th Grade" learning journey and interactive educational values
-- `academics.html` — class levels (Nursery, K1, K2, Grades 1–9) and an interactive explorer for the four learning stages; link to a stage with `academics.html#early`, `#lower`, `#upper` or `#junior`
+- `academics.html` — class levels (Nursery, K1, K2, Grades 1–9) and an interactive explorer for the four learning stages; link to a stage with `academics#early`, `#lower`, `#upper` or `#junior`
 - `about.html`, `governance.html`, `commitment.html`, `sponsor.html`
 - `gallery.html` — Student Life photo gallery with category filters and a keyboard/swipe-friendly lightbox
 - `admissions.html` — admissions steps, classes offered, FAQ, and a WhatsApp enquiry form
@@ -14,7 +14,9 @@ Responsive static website for Glorious Life Academy, a school serving learners f
 
 ## Running
 
-Open `index.html`, or serve this directory with any static server (for example `python3 -m http.server`). There is no build step and no external runtime dependency. Enable GitHub Pages from the main branch root to publish.
+The site uses clean addresses without `.html` (for example `/about`, `/academics#junior`). GitHub Pages serves `about.html` at `/about` automatically, and anyone arriving through an old `.html` link sees the clean address. To preview locally, use a server that does the same, such as `npx serve .` (a plain `python3 -m http.server` will not find `/about`). Always link pages without `.html` and the home page as `./`.
+
+The site's domain is **www.gloriouslifeacademyliberia.org**, set in the `CNAME` file. There is no build step and no external runtime dependency. Enable GitHub Pages from the main branch root to publish.
 
 When `styles.css` or `script.js` change, bump the `?v=` query string in every page so browsers fetch the new version.
 

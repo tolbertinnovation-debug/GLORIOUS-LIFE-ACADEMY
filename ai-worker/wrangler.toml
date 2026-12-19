@@ -7,4 +7,4 @@ compatibility_flags = ["nodejs_compat"]
 
 [vars]
 # Websites allowed to use this assistant, separated by commas (no trailing slash).
-ALLOWED_ORIGINS = "https://tolbertinnovation-debug.github.io,http://localhost:8000,http://127.0.0.1:8000"
+ALLOWED_ORIGINS = "https://www.gloriouslifeacademyliberia.org,https://gloriouslifeacademyliberia.org,https://tolbertinnovation-debug.github.io,http://localhost:8000,http://127.0.0.1:8000"
