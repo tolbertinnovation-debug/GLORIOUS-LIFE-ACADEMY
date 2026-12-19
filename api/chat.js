@@ -1,9 +1,14 @@
-// GLA Assistant: a Vercel Function that answers website visitors' questions with Claude.
+// GLA Assistant: a Vercel Function that answers website visitors' questions with AI.
 // The chatbot (chatbot.js) sends the conversation plus the text of the school website to /api/chat.
-// The Anthropic API key is stored only in Vercel: Project Settings -> Environment Variables -> ANTHROPIC_API_KEY.
+// Keys are stored only in Vercel (Project Settings -> Environment Variables), never in the website files:
+//   GRANDPA_API_KEY   -> answers come from Grandpa AI (https://libgrandpaai.com/developers.html)
+//   ANTHROPIC_API_KEY -> answers come from Claude (used when there is no Grandpa key)
 import Anthropic from "@anthropic-ai/sdk";
 
 const MODEL = "claude-opus-5-5";
+const GRANDPA_URL = "https://libgrandpaai.com/v1/chat/completions";
+const GRANDPA_TOTAL_CHARS = 23000; // Grandpa accepts at most 24,000 characters in all messages
+const GRANDPA_MESSAGE_CHARS = 7900; // and at most 8,000 in one message
 const MAX_TURNS = 12; // most recent messages kept from the conversation
 const MAX_MESSAGE_CHARS = 600; // per message
 const MAX_CONTEXT_CHARS = 40000; // website text sent by the page
@@ -58,20 +63,59 @@ function cleanMessages(raw) {
   return merged;
 }
 
-export async function POST(request) {
-  if (!sameSite(request)) return json({ error: "This website is not allowed to use the assistant." }, 403);
-  if (!process.env.ANTHROPIC_API_KEY) return json({ error: "The assistant is not set up yet." }, 503);
+const SORRY = "I’m sorry, I can’t help with that here. Our office team will be glad to help you on WhatsApp.";
 
-  let body;
-  try {
-    body = await request.json();
-  } catch {
-    return json({ error: "Invalid request." }, 400);
+class AnswerError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
   }
-  const messages = cleanMessages(body && body.messages);
-  if (!messages) return json({ error: "Invalid conversation." }, 400);
-  const website = typeof body.context === "string" ? body.context.slice(0, MAX_CONTEXT_CHARS) : "";
+}
 
+// Grandpa AI speaks the OpenAI chat format. The instructions and as much website text as fits go in
+// system messages (each at most 8,000 characters; everything together at most 24,000).
+async function askGrandpa(messages, website) {
+  const used = INSTRUCTIONS.length + messages.reduce((n, m) => n + m.content.length, 0);
+  let text = "<website>\n" + (website || "(The website text could not be loaded.)") + "\n</website>";
+  const room = Math.max(0, GRANDPA_TOTAL_CHARS - used);
+  if (text.length > room) text = text.slice(0, Math.max(0, room - 12)).replace(/\s+\S*$/, "") + "\n</website>";
+  const system = [{ role: "system", content: INSTRUCTIONS }];
+  for (let i = 0; i < text.length; i += GRANDPA_MESSAGE_CHARS) system.push({ role: "system", content: text.slice(i, i + GRANDPA_MESSAGE_CHARS) });
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 45_000);
+  let res, data;
+  try {
+    res = await fetch(GRANDPA_URL, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${process.env.GRANDPA_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "grandpa-ai",
+        messages: [...system, ...messages],
+        max_tokens: 600,
+        temperature: 0.4,
+        grandpa: { persona: "general", language: "english" },
+      }),
+      signal: controller.signal,
+    });
+    data = await res.json().catch(() => null);
+  } catch (error) {
+    console.error("Grandpa AI could not be reached:", error.message);
+    throw new AnswerError(502, "The assistant could not answer right now.");
+  } finally {
+    clearTimeout(timer);
+  }
+  if (!res.ok) {
+    const code = data && data.error && data.error.code;
+    console.error(`Grandpa AI error ${res.status}${code ? " (" + code + ")" : ""}:`, data && data.error && data.error.message);
+    if (res.status === 429) throw new AnswerError(429, "The assistant is busy. Please try again shortly.");
+    throw new AnswerError(502, "The assistant could not answer right now.");
+  }
+  const reply = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+  return typeof reply === "string" ? reply.trim() : "";
+}
+
+async function askClaude(messages, website) {
   const client = new Anthropic({ maxRetries: 1, timeout: 45_000 }); // reads ANTHROPIC_API_KEY
   try {
     const response = await client.beta.messages.create({
@@ -90,22 +134,43 @@ export async function POST(request) {
       ],
       messages,
     });
-
-    if (response.stop_reason === "refusal") {
-      return json({ reply: "I’m sorry, I can’t help with that here. Our office team will be glad to help you on WhatsApp." });
-    }
-    const reply = response.content
+    if (response.stop_reason === "refusal") return SORRY;
+    return response.content
       .filter((b) => b.type === "text")
       .map((b) => b.text)
       .join("")
       .trim();
-    if (!reply) return json({ error: "No answer." }, 502);
-    return json({ reply });
   } catch (error) {
-    if (error instanceof Anthropic.RateLimitError) return json({ error: "The assistant is busy. Please try again shortly." }, 429);
+    if (error instanceof Anthropic.RateLimitError) throw new AnswerError(429, "The assistant is busy. Please try again shortly.");
     if (error instanceof Anthropic.AuthenticationError) console.error("Invalid ANTHROPIC_API_KEY");
     else if (error instanceof Anthropic.APIError) console.error(`Claude API error ${error.status}:`, error.message);
     else console.error(error);
+    throw new AnswerError(502, "The assistant could not answer right now.");
+  }
+}
+
+export async function POST(request) {
+  if (!sameSite(request)) return json({ error: "This website is not allowed to use the assistant." }, 403);
+  const ask = process.env.GRANDPA_API_KEY ? askGrandpa : process.env.ANTHROPIC_API_KEY ? askClaude : null;
+  if (!ask) return json({ error: "The assistant is not set up yet." }, 503);
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: "Invalid request." }, 400);
+  }
+  const messages = cleanMessages(body && body.messages);
+  if (!messages) return json({ error: "Invalid conversation." }, 400);
+  const website = typeof body.context === "string" ? body.context.slice(0, MAX_CONTEXT_CHARS) : "";
+
+  try {
+    const reply = await ask(messages, website);
+    if (!reply) return json({ error: "No answer." }, 502);
+    return json({ reply });
+  } catch (error) {
+    if (error instanceof AnswerError) return json({ error: error.message }, error.status);
+    console.error(error);
     return json({ error: "The assistant could not answer right now." }, 502);
   }
 }
