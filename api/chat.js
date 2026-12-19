@@ -210,6 +210,7 @@ export async function POST(request) {
   }
 }
 
+// The chatbot sends a GET when it opens, to wake this function up before the first question.
 export function GET() {
-  return json({ error: "Use POST." }, 405);
+  return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
 }
