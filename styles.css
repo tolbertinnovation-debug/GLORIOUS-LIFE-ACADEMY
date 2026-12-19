@@ -377,6 +377,7 @@ body.lightbox-open{overflow:hidden}
 .bot-msg.typing .bot-bubble{display:flex;gap:4px;padding:13px 14px}
 .bot-msg.typing span{width:7px;height:7px;border-radius:50%;background:#9aa9b5;animation:typing 1s infinite}
 .bot-msg.typing span:nth-child(2){animation-delay:.15s}.bot-msg.typing span:nth-child(3){animation-delay:.3s}
+.bot-msg.typing .bot-wait{align-self:center;margin-left:6px;font-size:12px;color:#6b7c88}
 @keyframes typing{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-5px);opacity:1}}
 .bot-chips,.bot-suggest{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
 .bot-suggest{margin:0;padding:8px 12px 2px;background:#f2f8fd;flex-shrink:0}
